@@ -7,13 +7,16 @@
   var FLOOR_NAME = { GF: 'Ground floor', F1: 'First floor' };
   var BLOCK_NAME = {
     A: 'Block A', B: 'Block B', C: 'Block C', D: 'Block D', E: 'Block E',
-    F: 'Block F', G: 'Block G', H: 'Block H', I: 'Block I', J: 'Block J',
-    K: 'Block K', L: 'Block L', M: 'Block M'
+    F: 'Block F', H: 'Block H', I: 'Block I', J: 'Block J',
+    K: 'Block K', L: 'Block L'
   };
-  /* Availability — fill these when the leasing team confirms status.
-     STATUS[floor][unitId] = 'leased' | 'soon'   (anything else = available) */
-  var STATUS = { GF: {}, F1: {} };
-  var LABELS = { available: 'Available', leased: 'Leased', soon: 'Coming soon' };
+  /* Status per unit, from the ROX Park floor plans (Dec 2026).
+     STATUS[floor][unitId] = 'leased' | 'retail'   (anything else = available) */
+  var STATUS = {
+    GF: { B11: 'leased', B10: 'leased', B9: 'leased', B7: 'leased', B6: 'leased', B8: 'leased', B2: 'leased', B1: 'leased', F6: 'leased', F7: 'leased', F8: 'leased', F9: 'leased', F10: 'leased', F11: 'leased', F12: 'leased', F13: 'leased', F14: 'leased', F16: 'leased', F17: 'leased', F18: 'leased', F19: 'leased', E5: 'retail', E4: 'retail', E3: 'leased', E2: 'leased', E1: 'leased', C11: 'retail', C10: 'retail', C9: 'retail', C8: 'retail', C7: 'retail', C6: 'retail', C5: 'retail', C4: 'retail', C3: 'retail', C2: 'retail', C1: 'retail', F1: 'leased', F2: 'leased', F3: 'leased', F4: 'leased', F5: 'leased', D1: 'leased', D2: 'leased', D3: 'leased', D4: 'leased', D5: 'leased', D6: 'leased', D7: 'leased', D8: 'leased', D9: 'leased', D10: 'leased', D11: 'leased', D12: 'leased', D13: 'leased', D14: 'leased' },
+    F1: { H1: 'leased', H2: 'leased', H3: 'leased', H4: 'leased', H5: 'leased', H6: 'leased', H7: 'leased', H8: 'leased', H9: 'leased', I1: 'retail', I2: 'retail', I3: 'retail', I4: 'retail', I5: 'retail', I6: 'retail', I7: 'retail', I8: 'retail', I9: 'retail', I10: 'retail', I11: 'retail', K1: 'retail', K2: 'retail', K3: 'leased', K4: 'leased', K5: 'leased', L14: 'retail', L13: 'retail', L12: 'retail', L8: 'leased', L7: 'leased', L6: 'leased', L5: 'retail', L4: 'retail', L3: 'retail', L2: 'retail', L1: 'retail', J5: 'leased', J4: 'leased', J3: 'leased', J2: 'leased', J1: 'leased', J12: 'leased', J11: 'leased', J10: 'leased', J9: 'leased' }
+  };
+  var LABELS = { available: 'Available', leased: 'Leased', retail: 'Retail' };
 
   var DATA = null, floor = 'GF', selected = null, filter = 'all';
   var stage, world, base, hot, detail, listEl, tallyEl, barEl, hintEl;
@@ -83,9 +86,9 @@
     var html = '';
     Object.keys(byBlock).sort().forEach(function (bl) {
       var us = byBlock[bl];
-      var av = us.filter(function (u) { return statusOf(u) === 'available'; }).length;
+      var av = us.filter(function (u) { return statusOf(u) !== 'leased'; }).length;
       html += '<div class="lblock"><div class="lblock-h"><span class="lb-name">' + (BLOCK_NAME[bl] || bl) +
-        '</span><span class="lb-ct"><b>' + av + '</b> available · ' + us.length + ' units</span></div><div class="lchips">';
+        '</span><span class="lb-ct"><b>' + av + '</b> to lease · ' + us.length + ' units</span></div><div class="lchips">';
       us.forEach(function (u) {
         html += '<button type="button" class="lchip s-' + statusOf(u) + '" data-id="' + u.id + '">' + u.id + '</button>';
       });
@@ -131,9 +134,9 @@
 
   function updateTally() {
     var us = unitsFor(floor);
-    var av = us.filter(function (u) { return statusOf(u) === 'available'; }).length;
+    var av = us.filter(function (u) { return statusOf(u) !== 'leased'; }).length;
     var pct = Math.round((us.length - av) / us.length * 100);
-    if (tallyEl) tallyEl.innerHTML = '<b>' + av + '</b> of ' + us.length + ' spaces available · ' + FLOOR_NAME[floor];
+    if (tallyEl) tallyEl.innerHTML = '<b>' + av + '</b> of ' + us.length + ' spaces to lease · ' + FLOOR_NAME[floor];
     if (barEl) { barEl.style.width = '0%'; requestAnimationFrame(function () { barEl.style.width = (av / us.length * 100) + '%'; }); }
   }
 
